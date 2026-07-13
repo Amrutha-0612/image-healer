@@ -1,0 +1,22 @@
+# Compiled binaries
+src/image_healer.exe
+src/image_healer
+
+# Temporary BMP files used during processing
+temp_input.bmp
+temp_output.bmp
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Dataset (too large for GitHub)
+dataset/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db
