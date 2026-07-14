@@ -138,7 +138,7 @@ THRESH_FILE = os.path.join(MODEL_DIR, "thresholds.json")
 CLASS_INFO = {
     0: {"name": "CLEAN BASELINE",    "badge": "class-badge-0", "filter": "Bypass — No Filter Applied",        "color": "#39ff14"},
     1: {"name": "SALT & PEPPER",     "badge": "class-badge-1", "filter": "Spatial Median Filter (3×3 Kernel)","color": "#ff6b35"},
-    2: {"name": "GAUSSIAN DISTORTION","badge":"class-badge-2", "filter": "Spectral FFT Low-Pass (r=50)",       "color": "#00d4ff"},
+    2: {"name": "GAUSSIAN DISTORTION","badge":"class-badge-2", "filter": "DnCNN Neural Denoising (17-layer CNN)","color": "#00d4ff"},
 }
 
 def load_model():
@@ -402,3 +402,44 @@ if uploaded:
                 mime="image/png",
                 use_container_width=True,
             )
+
+    # ── Quality Metrics ───────────────────────────────────────────────────
+    if os.path.exists(out_path):
+        st.markdown('<hr class="pixel-sep">', unsafe_allow_html=True)
+        st.markdown('<div class="section-hdr">RESTORATION QUALITY METRICS</div>', unsafe_allow_html=True)
+
+        def _noise_level(img_gray):
+            lap = cv2.Laplacian(img_gray, cv2.CV_32F)
+            return float(np.std(lap)) / (float(np.mean(img_gray)) + 1e-6)
+
+        def _sharpness(img_gray):
+            lap = cv2.Laplacian(img_gray, cv2.CV_32F)
+            return float(np.var(lap))
+
+        def _psnr(a, b):
+            mse = np.mean((a.astype(np.float32) - b.astype(np.float32)) ** 2)
+            if mse < 1e-10:
+                return float('inf')
+            return float(20 * np.log10(255.0 / np.sqrt(mse)))
+
+        inp_gray = cv2.cvtColor(np.array(user_file.convert("RGB")), cv2.COLOR_RGB2GRAY).astype(np.float32)
+        out_gray = cv2.cvtColor(cv2.imread(out_path), cv2.COLOR_BGR2GRAY).astype(np.float32)
+
+        in_noise  = _noise_level(inp_gray)
+        out_noise = _noise_level(out_gray)
+        in_sharp  = _sharpness(inp_gray)
+        out_sharp = _sharpness(out_gray)
+        psnr_val  = _psnr(inp_gray, out_gray)
+        noise_red = (in_noise - out_noise) / (in_noise + 1e-6) * 100
+        sharp_chg = (out_sharp - in_sharp) / (in_sharp + 1e-6) * 100
+
+        m1, m2, m3 = st.columns(3)
+        m1.markdown(f'<div class="metric-card"><div class="metric-label">Noise Reduction</div><div class="metric-value">{noise_red:.1f}%</div></div>', unsafe_allow_html=True)
+        m2.markdown(f'<div class="metric-card"><div class="metric-label">Input Noise Level</div><div class="metric-value">{in_noise:.4f}</div></div>', unsafe_allow_html=True)
+        m3.markdown(f'<div class="metric-card"><div class="metric-label">Output Noise Level</div><div class="metric-value">{out_noise:.4f}</div></div>', unsafe_allow_html=True)
+
+        st.markdown("<div style='margin-top:10px'></div>", unsafe_allow_html=True)
+        m4, m5, m6 = st.columns(3)
+        m4.markdown(f'<div class="metric-card"><div class="metric-label">PSNR</div><div class="metric-value">{"∞" if psnr_val == float("inf") else f"{psnr_val:.1f} dB"}</div></div>', unsafe_allow_html=True)
+        m5.markdown(f'<div class="metric-card"><div class="metric-label">Input Sharpness</div><div class="metric-value">{in_sharp:.1f}</div></div>', unsafe_allow_html=True)
+        m6.markdown(f'<div class="metric-card"><div class="metric-label">Sharpness Change</div><div class="metric-value">{sharp_chg:+.1f}%</div></div>', unsafe_allow_html=True)
