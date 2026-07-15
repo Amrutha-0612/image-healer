@@ -342,8 +342,7 @@ if uploaded:
             # denoised is already at (w_orig, h_orig) — resize below is a no-op
         elif noise_class == 2:
             st.write("🧠 Gaussian — DnCNN neural denoising (17-layer CNN)...")
-            cv_original_gauss = cv2.cvtColor(np.array(user_file), cv2.COLOR_RGB2BGR)
-            denoised = denoise_gaussian(cv_original_gauss, GAUSS_CNN)
+            denoised = denoise_gaussian(cv_img, GAUSS_CNN)
         else:
             denoised = cv_img
 
